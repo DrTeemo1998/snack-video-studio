@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Snack Studio — Làm video sắp xếp đồ ăn vặt</title>
+<meta name="description" content="Web cá nhân chuyên làm video sắp xếp đồ ăn vặt: dựng khay kẹo, hộp bánh, kệ snack, hiệu ứng xếp từng món và xuất video dọc 9:16.">
+<meta name="theme-color" content="#ff5c8a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍬</text></svg>">
+<style>
+  :root{
+    --bg:#fff6f1; --card:#ffffff; --ink:#33222b; --muted:#8a6b78;
+    --pink:#ff5c8a; --pink2:#ff8fab; --mint:#2ec4a6; --amber:#ffb703;
+    --line:#f3d9e2; --radius:18px; --shadow:0 10px 30px rgba(255,92,138,.14);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{
+    background:linear-gradient(120deg,#ff5c8a,#ff8fab 55%,#ffb703);
+    color:#fff;padding:22px 18px 20px;text-align:center;
+  }
+  header h1{margin:0;font-size:clamp(24px,5vw,38px);letter-spacing:.2px}
+  header p{margin:8px auto 0;max-width:640px;font-size:15px;line-height:1.5;opacity:.96}
+  .badge{display:inline-block;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:600;margin-bottom:10px}
+  main{max-width:1180px;margin:0 auto;padding:18px 14px 40px;display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:18px;align-items:start}
+  @media(max-width:860px){main{grid-template-columns:1fr}}
+  .stage{position:sticky;top:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px}
+  @media(max-width:860px){.stage{position:static}}
+  canvas#cv{width:100%;aspect-ratio:9/16;display:block;border-radius:14px;background:#ffe3ee;touch-action:none;cursor:grab}
+  canvas#cv:active{cursor:grabbing}
+  .stage-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .hint{font-size:12.5px;color:var(--muted);text-align:center;margin:10px 2px 0;line-height:1.5}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+  .panel h2{margin:0 0 4px;font-size:17px}
+  .panel .sub{margin:0 0 12px;font-size:13px;color:var(--muted);line-height:1.5}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px}
+  .grid.wide{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff8fa;color:var(--ink);border-radius:13px;padding:10px 8px;font-size:13.5px;font-weight:600;transition:transform .08s,border-color .15s,background .15s}
+  button:hover{border-color:var(--pink2)}
+  button:active{transform:scale(.97)}
+  button .emo{display:block;font-size:24px;margin-bottom:4px}
+  button.on{background:#ffe3ee;border-color:var(--pink);color:#c2184f}
+  button.primary{background:linear-gradient(120deg,var(--pink),#ff7d5c);color:#fff;border:none;padding:13px 10px;font-size:15px}
+  button.mint{background:linear-gradient(120deg,var(--mint),#25a7c9);color:#fff;border:none;padding:13px 10px;font-size:15px}
+  button:disabled{opacity:.55;cursor:wait}
+  label.f{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+  input[type=text],select,textarea{width:100%;font:inherit;font-size:14.5px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fffdfd;color:var(--ink)}
+  input[type=range]{width:100%;accent-color:var(--pink)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+  .swatches{display:flex;gap:9px;flex-wrap:wrap}
+  .sw{width:42px;height:42px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:0}
+  .sw.on{outline:3px solid var(--pink);outline-offset:2px}
+  .check{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;padding:8px 0}
+  .check input{width:19px;height:19px;accent-color:var(--pink)}
+  #ideaOut{background:#fff8fa;border:1px dashed var(--pink2);border-radius:13px;padding:13px;font-size:14px;line-height:1.65;white-space:pre-wrap;min-height:74px}
+  #recOut{margin-top:12px;display:none}
+  #recOut video{width:100%;max-height:420px;border-radius:13px;background:#000}
+  .dl{display:inline-block;margin-top:9px;background:var(--mint);color:#fff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:12px;font-size:14.5px}
+  .status{font-size:13.5px;font-weight:600;color:#c2184f;min-height:20px;margin-top:10px;text-align:center}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:6px 16px 34px;line-height:1.6}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:4px}
+  .step{background:#fff8fa;border:1px solid var(--line);border-radius:13px;padding:12px;font-size:13px;line-height:1.55}
+  .step b{color:#c2184f}
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">🍬 WEB CÁ NHÂN · VIDEO DỌC 9:16</span>
+  <h1>Snack Studio</h1>
+  <p>Chuyên làm video <b>sắp xếp đồ ăn vặt</b> kiểu thỏa mãn mắt: xếp kẹo, bánh, snack vào khay — từng món hiện ra lần lượt, kèm tiếng “pop”, rồi xuất video để đăng Facebook / TikTok / Reels.</p>
+</header>
+
+<main>
+  <section class="stage" aria-label="Khung video">
+    <canvas id="cv" width="540" height="960"></canvas>
+    <div class="stage-actions">
+      <button class="primary" id="btnPlay">▶ Xem thử hiệu ứng</button>
+      <button class="mint" id="btnRec">🎬 Xuất video</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div id="recOut">
+      <video id="recVideo" controls playsinline loop></video>
+      <a class="dl" id="recDl" download="snack-video.webm">⬇ Tải video về máy</a>
+    </div>
+    <p class="hint">Kéo thả trực tiếp trên khung để di chuyển từng món. Chạm vào một món để chọn, rồi chỉnh kích thước / xoay / đổi màu ở mục 4. Dự án tự lưu trên trình duyệt này.</p>
+  </section>
+
+  <div>
+    <section class="panel">
+      <h2>1 · Mẫu dựng sẵn — bấm là có khay đẹp</h2>
+      <p class="sub">Bắt đầu nhanh như các video restock / sắp xếp snack: chọn một mẫu, sau đó thêm bớt tùy ý.</p>
+      <div class="grid wide" id="presets"></div>
+    </section>
+
+    <section class="panel">
+      <h2>2 · Thêm đồ ăn vặt vào khay</h2>
+      <p class="sub">Mỗi lần bấm là một món rơi vào khay. Bấm nhiều lần để xếp đầy, hoặc tải ảnh đồ ăn thật của bạn lên làm sticker.</p>
+      <div class="grid" id="snackBtns"></div>
+      <label class="f" for="upload">📷 Tải ảnh đồ ăn của bạn (làm sticker)</label>
+      <input type="file" id="upload" accept="image/*" style="font-size:14px">
+    </section>
+
+    <section class="panel">
+      <h2>3 · Bố cục sắp xếp &amp; phông nền</h2>
+      <p class="sub">Đổi bố cục sẽ tự xếp lại toàn bộ món đang có cho ngay ngắn.</p>
+      <div class="grid wide" id="layoutBtns"></div>
+      <label class="f">Màu nền video</label>
+      <div class="swatches" id="themeSw"></div>
+    </section>
+
+    <section class="panel">
+      <h2>4 · Món đang chọn</h2>
+      <p class="sub" id="selInfo">Chưa chọn món nào — chạm vào một món trên khung video.</p>
+      <div class="row">
+        <div><label class="f" for="sizeR">Kích thước</label><input type="range" id="sizeR" min="26" max="120" value="58"></div>
+        <div><label class="f" for="rotR">Xoay</label><input type="range" id="rotR" min="-180" max="180" value="0"></div>
+      </div>
+      <div class="row3" style="margin-top:10px">
+        <button id="btnColor">🎨 Đổi màu</button>
+        <button id="btnDup">⧉ Nhân đôi</button>
+        <button id="btnDel">🗑 Xóa món</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="btnShuffle">🔀 Xếp lại ngẫu nhiên</button>
+        <button id="btnClear">🧹 Xóa hết khay</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>5 · Chữ trên video &amp; hiệu ứng</h2>
+      <label class="f" for="titleIn">Tiêu đề lớn</label>
+      <input type="text" id="titleIn" maxlength="42" placeholder="Ví dụ: Xếp khay kẹo pastel 🍬">
+      <label class="f" for="capIn">Dòng chữ nhỏ</label>
+      <input type="text" id="capIn" maxlength="60" placeholder="Ví dụ: Xem tới cuối cho đã mắt nha">
+      <label class="f" for="chanIn">Tên kênh / watermark</label>
+      <input type="text" id="chanIn" maxlength="30" placeholder="Ví dụ: @kenhcuaban">
+      <div class="row">
+        <div>
+          <label class="f" for="animSel">Hiệu ứng xếp món</label>
+          <select id="animSel">
+            <option value="pop">Nảy lên từng món (pop)</option>
+            <option value="drop">Rơi xuống khay</option>
+            <option value="slide">Trượt vào từ hai bên</option>
+            <option value="spin">Xoay rồi đứng yên</option>
+          </select>
+        </div>
+        <div>
+          <label class="f" for="durSel">Độ dài video</label>
+          <select id="durSel">
+            <option value="5">5 giây</option>
+            <option value="7" selected>7 giây</option>
+            <option value="10">10 giây</option>
+            <option value="15">15 giây</option>
+          </select>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="soundCk" checked> 🔊 Tiếng “pop” ASMR khi từng món vào khay</label>
+      <div class="row">
+        <button id="btnPng">🖼 Xuất ảnh bìa PNG</button>
+        <button id="btnReset">↺ Làm lại từ đầu</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>6 · Ý tưởng video &amp; caption</h2>
+      <p class="sub">Hết ý tưởng quay gì hôm nay? Bấm để lấy một kịch bản ngắn kèm caption và hashtag, sao chép rồi đăng.</p>
+      <div id="ideaOut">Bấm nút bên dưới để lấy ý tưởng đầu tiên…</div>
+      <div class="row" style="margin-top:11px">
+        <button class="primary" id="btnIdea">💡 Lấy ý tưởng mới</button>
+        <button id="btnCopyIdea">📋 Sao chép caption</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Cách làm một video hoàn chỉnh</h2>
+      <div class="steps">
+        <div class="step"><b>Bước 1</b><br>Chọn mẫu dựng sẵn hoặc tự thêm từng món vào khay.</div>
+        <div class="step"><b>Bước 2</b><br>Kéo thả, đổi màu, viết tiêu đề và tên kênh.</div>
+        <div class="step"><b>Bước 3</b><br>Bấm “Xem thử” để kiểm tra nhịp xếp món.</div>
+        <div class="step"><b>Bước 4</b><br>Bấm “Xuất video”, tải về rồi đăng Reels / TikTok.</div>
+      </div>
+      <p class="sub" style="margin-top:12px">Lưu ý: video xuất ra là WebM (hoặc MP4 nếu trình duyệt hỗ trợ). Nếu iPhone không cho tải video, hãy mở web bằng Chrome trên máy tính, hoặc xuất ảnh bìa PNG để đăng kèm nhạc.</p>
+    </section>
+  </div>
+</main>
+
+<footer>Snack Studio — web cá nhân làm video sắp xếp đồ ăn vặt · Chạy hoàn toàn trên trình duyệt, không cần đăng nhập, dữ liệu chỉ lưu trên máy của bạn.</footer>
+
+<script>
+"use strict";
+const W = 540, H = 960;
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const $ = id => document.getElementById(id);
+const statusEl = $("status");
+function setStatus(t){ statusEl.textContent = t || ""; }
+
+/* ---------- Dữ liệu món ăn ---------- */
+const SNACKS = [
+  {type:"candy",    name:"Kẹo gói",     emo:"🍬"},
+  {type:"lollipop", name:"Kẹo mút",     emo:"🍭"},
+  {type:"cookie",   name:"Bánh quy",    emo:"🍪"},
+  {type:"donut",    name:"Donut",       emo:"🍩"},
+  {type:"cupcake",  name:"Cupcake",     emo:"🧁"},
+  {type:"chips",    name:"Snack gói",   emo:"🥔"},
+  {type:"soda",     name:"Nước ngọt",   emo:"🥤"},
+  {type:"choco",    name:"Sô-cô-la",    emo:"🍫"},
+  {type:"popcorn",  name:"Bắp rang",    emo:"🍿"},
+  {type:"macaron",  name:"Macaron",     emo:"🌈"},
+  {type:"milk",     name:"Sữa hộp",     emo:"🥛"},
+  {type:"berry",    name:"Dâu tây",     emo:"🍓"},
+];
+const PALETTES = [
+  ["#ff5c8a","#ffd166","#fff1f5"],
+  ["#2ec4a6","#caffbf","#f2fff9"],
+  ["#7b61ff","#cdb4ff","#f6f0ff"],
+  ["#ff8a3d","#ffd6a5","#fff6ec"],
+  ["#00a8e8","#a9def9","#eef9ff"],
+  ["#e63946","#ffb3c1","#fff0f3"],
+];
+const THEMES = [
+  {id:"pink",  name:"Hồng pastel", bg:"#ffe3ee", bg2:"#fff3e4", tray:"#ffffff", edge:"#ffb3cd", ink:"#7a2440"},
+  {id:"mint",  name:"Bạc hà",      bg:"#d9f7ee", bg2:"#fffbe8", tray:"#ffffff", edge:"#8fe3cf", ink:"#14584a"},
+  {id:"cream", name:"Kem sữa",     bg:"#fff3d6", bg2:"#ffe8ec", tray:"#fffdf7", edge:"#f2cf9b", ink:"#7a4a12"},
+  {id:"sky",   name:"Xanh trời",   bg:"#dcefff", bg2:"#e9e4ff", tray:"#ffffff", edge:"#a9cdf5", ink:"#1d4e79"},
+  {id:"dark",  name:"Đêm ASMR",    bg:"#241a2e", bg2:"#3a2340", tray:"#33253f", edge:"#6d4a7a", ink:"#ffe9f3"},
+];
+const LAYOUTS = [
+  {id:"grid",   name:"Khay 3 × 3",      emo:"▦"},
+  {id:"box",    name:"Hộp 4 ngăn",      emo:"⊞"},
+  {id:"shelf",  name:"Kệ 3 tầng",       emo:"☰"},
+  {id:"circle", name:"Vòng tròn",       emo:"◉"},
+  {id:"heart",  name:"Trái tim",        emo:"♥"},
+];
+const PRESETS = [
+  {name:"Khay kẹo pastel", emo:"🍬", layout:"grid", theme:"pink",
+   title:"Xếp khay kẹo pastel 🍬", cap:"Món nào cũng muốn ăn hết!",
+   items:["candy","lollipop","macaron","donut","cupcake","cookie","berry","candy","lollipop"]},
+  {name:"Hộp bánh quy", emo:"🍪", layout:"box", theme:"cream",
+   title:"Hộp bánh cho buổi chiều 🍪", cap:"Xếp gọn là thấy ngon hơn hẳn",
+   items:["cookie","choco","macaron","cupcake"]},
+  {name:"Kệ snack restock", emo:"🛒", layout:"shelf", theme:"mint",
+   title:"Restock kệ snack 🛒", cap:"Đầy kệ rồi, yên tâm cả tuần",
+   items:["chips","soda","milk","popcorn","choco","cookie","candy","donut","cupcake","berry","macaron","lollipop"]},
+  {name:"Tiệc sinh nhật", emo:"🎂", layout:"circle", theme:"sky",
+   title:"Bàn tiệc sinh nhật 🎂", cap:"Chúc mừng sinh nhật!",
+   items:["cupcake","donut","lollipop","macaron","berry","candy","cookie","popcorn","cupcake"]},
+  {name:"Khay trái tim", emo:"💗", layout:"heart", theme:"pink",
+   title:"Khay kẹo trái tim 💗", cap:"Gửi tặng người thương",
+   items:["berry","candy","macaron","donut","lollipop","cupcake","cookie","candy","berry","macaron","donut","candy"]},
+  {name:"Đêm xem phim", emo:"🌙", layout:"grid", theme:"dark",
+   title:"Đồ ăn vặt đêm xem phim 🌙", cap:"Bật phim lên thôi nào",
+   items:["popcorn","soda","chips","choco","cookie","milk","donut","candy","macaron"]},
+];
+
+/* ---------- Trạng thái ---------- */
+let uid = 1;
+const state = {
+  theme:"pink", layout:"grid",
+  title:"Xếp khay kẹo pastel 🍬", cap:"Món nào cũng muốn ăn hết!", chan:"",
+  anim:"pop", dur:7, sound:true,
+  items:[], selectedId:null,
+};
+const imgCache = {};
+function theme(){ return THEMES.find(t=>t.id===state.theme) || THEMES[0]; }
+function makeItem(type,x,y,s){
+  return {id:uid++, type, x, y, s:s||58, r:0, c:Math.floor(Math.random()*PALETTES.length)};
+}
+function slotsFor(layout, n){
+  const cx=W/2, top=300, bottom=800, pts=[];
+  if(layout==="grid" || layout==="box"){
+    const cols = layout==="box"?2:3;
+    const rows = Math.max(1, Math.ceil(n/cols));
+    for(let i=0;i<n;i++){
+      const col=i%cols, row=Math.floor(i/cols);
+      pts.push({x:110+col*((W-220)/Math.max(1,cols-1||1))*(cols>1?1:0)+(cols===1?cx-110:0),
+                y:top+ (rows===1?(bottom-top)/2: row*((bottom-top)/(rows-1)))});
+    }
+    if(cols===2) pts.forEach(p=>{ p.x = p.x< cx ? 165 : 375; });
+  } else if(layout==="shelf"){
+    const cols=4, rows=Math.max(1,Math.ceil(n/cols));
+    for(let i=0;i<n;i++){
+      const col=i%cols,row=Math.floor(i/cols);
+      pts.push({x:92+col*119, y:360+row*(rows>1?170:0)+(rows===1?160:0)});
+    }
+  } else if(layout==="circle"){
+    for(let i=0;i<n;i++){
+      if(i===n-1 && n>4){ pts.push({x:cx,y:555}); }
+      else{
+        const m = n>4?n-1:n, a=(i/m)*Math.PI*2-Math.PI/2;
+        pts.push({x:cx+Math.cos(a)*168, y:555+Math.sin(a)*215});
+      }
+    }
+  } else if(layout==="heart"){
+    const base=[[270,760],[170,665],[370,665],[105,545],[435,545],[150,425],[390,425],[225,365],[315,365],[270,500],[195,560],[345,560]];
+    for(let i=0;i<n;i++) pts.push({x:base[i%base.length][0],y:base[i%base.length][1]});
+  }
+  return pts;
+}
+function autoArrange(){
+  const pts = slotsFor(state.layout, state.items.length);
+  state.items.forEach((it,i)=>{ it.x=pts[i].x; it.y=pts[i].y; it.r=0; });
+}
+function applyPreset(p){
+  state.layout=p.layout; state.theme=p.theme; state.title=p.title; state.cap=p.cap;
+  state.items = p.items.map(t=>makeItem(t,0,0, state.layout==="box"?84:58));
+  autoArrange();
+  state.selectedId=null;
+  syncControls(); save(); draw(1);
+  setStatus("Đã dựng mẫu “"+p.name+"”. Bấm Xem thử nhé!");
+}
+
+/* ---------- Vẽ từng món (vector) ---------- */
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); }
+function circle(x,y,r,fill){ ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=fill; ctx.fill(); }
+function drawSnack(it){
+  const [main,soft,light] = PALETTES[it.c % PALETTES.length];
+  const s = it.s;
+  ctx.save();
+  ctx.translate(it.x,it.y); ctx.rotate(it.r*Math.PI/180);
+  ctx.shadowColor="rgba(60,20,40,.18)"; ctx.shadowBlur=10; ctx.shadowOffsetY=5;
+  switch(it.type){
+    case "candy": {
+      ctx.fillStyle=main;
+      ctx.beginPath(); ctx.moveTo(-s*.55,0); ctx.lineTo(-s*1.05,-s*.45); ctx.lineTo(-s*1.05,s*.45); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(s*.55,0); ctx.lineTo(s*1.05,-s*.45); ctx.lineTo(s*1.05,s*.45); ctx.closePath(); ctx.fill();
+      circle(0,0,s*.62,main); circle(0,0,s*.42,light); circle(0,0,s*.22,soft);
+      break; }
+    case "lollipop": {
+      ctx.shadowBlur=0; ctx.fillStyle="#fff"; rr(-s*.07,s*.2,s*.14,s*.95,s*.07); ctx.fill();
+      ctx.shadowBlur=10; circle(0,-s*.15,s*.62,main);
+      ctx.strokeStyle=light; ctx.lineWidth=s*.13; ctx.beginPath();
+      for(let a=0;a<Math.PI*5;a+=.25){ const rad=s*.08+a*s*.032; const px=Math.cos(a)*rad, py=-s*.15+Math.sin(a)*rad; a===0?ctx.moveTo(px,py):ctx.lineTo(px,py); }
+      ctx.stroke(); break; }
+    case "cookie": {
+      circle(0,0,s*.68,"#e0a458"); circle(0,0,s*.58,"#f0bc72");
+      ctx.shadowBlur=0;
+      [[-.3,-.2],[.25,-.32],[.05,.12],[-.28,.3],[.34,.28],[0,-.02]].forEach(p=>circle(p[0]*s,p[1]*s,s*.1,"#6b3a1e"));
+      break; }
+    case "donut": {
+      circle(0,0,s*.68,"#f2c078"); circle(0,-s*.05,s*.55,main);
+      ctx.shadowBlur=0; circle(0,0,s*.24,theme().tray);
+      const cols=["#fff","#ffd166","#2ec4a6","#7b61ff"];
+      for(let i=0;i<14;i++){ const a=i/14*Math.PI*2, rad=s*.42;
+        ctx.save(); ctx.translate(Math.cos(a)*rad,Math.sin(a)*rad-s*.05); ctx.rotate(a);
+        ctx.fillStyle=cols[i%4]; rr(-s*.09,-s*.03,s*.18,s*.06,s*.03); ctx.fill(); ctx.restore(); }
+      break; }
+    case "cupcake": {
+      ctx.fillStyle=soft; ctx.beginPath();
+      ctx.moveTo(-s*.5,s*.05); ctx.lineTo(s*.5,s*.05); ctx.lineTo(s*.36,s*.75); ctx.lineTo(-s*.36,s*.75); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle=main; ctx.lineWidth=s*.06;
+      [-.28,0,.28].forEach(x=>{ctx.beginPath();ctx.moveTo(x*s,s*.12);ctx.lineTo(x*s*.75,s*.68);ctx.stroke();});
+      circle(-s*.32,-s*.12,s*.34,light); circle(s*.32,-s*.12,s*.34,light); circle(0,-s*.34,s*.4,light);
+      circle(0,-s*.72,s*.17,"#e63946"); break; }
+    case "chips": {
+      ctx.fillStyle=main; rr(-s*.55,-s*.78,s*1.1,s*1.56,s*.14); ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.85)"; rr(-s*.55,-s*.78,s*1.1,s*.2,s*.08); ctx.fill();
+      rr(-s*.55,s*.58,s*1.1,s*.2,s*.08); ctx.fill();
+      circle(0,-s*.08,s*.36,light); circle(0,-s*.08,s*.24,soft);
+      ctx.fillStyle=main; ctx.font="bold "+Math.round(s*.34)+"px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText("SNACK",0,s*.38); break; }
+    case "soda": {
+      ctx.fillStyle=main; rr(-s*.42,-s*.8,s*.84,s*1.6,s*.16); ctx.fill();
+      ctx.fillStyle="#e9edf2"; rr(-s*.42,-s*.8,s*.84,s*.18,s*.08); ctx.fill();
+      ctx.fillStyle=light; rr(-s*.42,-s*.18,s*.84,s*.52,0); ctx.fill();
+      circle(0,s*.08,s*.2,main);
+      ctx.fillStyle="rgba(255,255,255,.75)";
+      [[-.2,-.5],[.16,-.42],[-.1,.55],[.22,.62]].forEach(p=>circle(p[0]*s,p[1]*s,s*.06,"rgba(255,255,255,.75)"));
+      break; }
+    case "choco": {
+      ctx.fillStyle="#6b3a1e"; rr(-s*.62,-s*.78,s*1.24,s*1.56,s*.12); ctx.fill();
+      ctx.shadowBlur=0; ctx.fillStyle="#8a4f27";
+      for(let rI=0;rI<4;rI++) for(let cI=0;cI<2;cI++) { rr(-s*.5+cI*s*.54,-s*.66+rI*s*.36,s*.46,s*.28,s*.06); ctx.fill(); }
+      ctx.fillStyle=main; rr(-s*.62,s*.34,s*1.24,s*.44,s*.08); ctx.fill();
+      ctx.fillStyle="#fff"; ctx.font="bold "+Math.round(s*.3)+"px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText("CHOCO",0,s*.57); break; }
+    case "popcorn": {
+      ctx.fillStyle="#fff"; rr(-s*.52,-s*.05,s*1.04,s*.85,s*.08); ctx.fill();
+      ctx.fillStyle="#e63946";
+      [-.38,-.13,.13,.38].forEach(x=>{ ctx.beginPath(); ctx.moveTo(x*s-s*.09,-s*.05); ctx.lineTo(x*s+s*.09,-s*.05); ctx.lineTo(x*s+s*.05,s*.8); ctx.lineTo(x*s-s*.05,s*.8); ctx.closePath(); ctx.fill(); });
+      ctx.shadowBlur=0;
+      [[-.38,-.28],[0,-.45],[.38,-.28],[-.18,-.12],[.2,-.14]].forEach(p=>{ circle(p[0]*s,p[1]*s,s*.27,"#fff6d8"); circle(p[0]*s,p[1]*s,s*.13,"#ffd166"); });
+      break; }
+    case "macaron": {
+      ctx.fillStyle=main; ctx.beginPath(); ctx.ellipse(0,-s*.22,s*.66,s*.34,0,Math.PI,0); ctx.fill();
+      ctx.fillStyle=light; rr(-s*.66,-s*.24,s*1.32,s*.3,s*.14); ctx.fill();
+      ctx.fillStyle=main; ctx.beginPath(); ctx.ellipse(0,s*.3,s*.66,s*.34,0,0,Math.PI); ctx.fill();
+      ctx.shadowBlur=0; circle(-s*.25,-s*.42,s*.07,"rgba(255,255,255,.8)"); circle(s*.18,-s*.5,s*.05,"rgba(255,255,255,.8)");
+      break; }
+    case "milk": {
+      ctx.fillStyle=light; rr(-s*.46,-s*.42,s*.92,s*1.22,s*.08); ctx.fill();
+      ctx.fillStyle=soft; ctx.beginPath(); ctx.moveTo(-s*.46,-s*.42); ctx.lineTo(0,-s*.82); ctx.lineTo(s*.46,-s*.42); ctx.closePath(); ctx.fill();
+      ctx.fillStyle=main; rr(-s*.46,-s*.02,s*.92,s*.4,0); ctx.fill();
+      circle(0,s*.18,s*.16,"#fff");
+      ctx.fillStyle=main; ctx.font="bold "+Math.round(s*.3)+"px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText("SỮA",0,s*.6); break; }
+    case "berry": {
+      ctx.fillStyle="#e63946"; ctx.beginPath();
+      ctx.moveTo(0,s*.78); ctx.bezierCurveTo(-s*.72,s*.1,-s*.55,-s*.55,0,-s*.5);
+      ctx.bezierCurveTo(s*.55,-s*.55,s*.72,s*.1,0,s*.78); ctx.fill();
+      ctx.shadowBlur=0; ctx.fillStyle="#2ec4a6";
+      [[-.34,-.5],[0,-.62],[.34,-.5]].forEach(p=>{ ctx.beginPath(); ctx.ellipse(p[0]*s,p[1]*s,s*.22,s*.12,p[0],0,Math.PI*2); ctx.fill(); });
+      ctx.fillStyle="rgba(255,255,255,.85)";
+      [[-.28,-.12],[.1,-.25],[.3,.12],[-.08,.28],[.05,.52]].forEach(p=>circle(p[0]*s,p[1]*s,s*.05,"rgba(255,255,255,.85)"));
+      break; }
+    case "image": {
+      const img = imgCache[it.id];
+      ctx.beginPath(); ctx.arc(0,0,s*.72,0,Math.PI*2); ctx.clip();
+      if(img && img.complete && img.naturalWidth){
+        const sc=Math.max((s*1.44)/img.naturalWidth,(s*1.44)/img.naturalHeight);
+        ctx.drawImage(img,-img.naturalWidth*sc/2,-img.naturalHeight*sc/2,img.naturalWidth*sc,img.naturalHeight*sc);
+      } else { ctx.fillStyle=soft; ctx.fillRect(-s,-s,s*2,s*2); }
+      ctx.restore(); ctx.save(); ctx.translate(it.x,it.y); ctx.rotate(it.r*Math.PI/180);
+      ctx.strokeStyle="#fff"; ctx.lineWidth=6; ctx.beginPath(); ctx.arc(0,0,s*.72,0,Math.PI*2); ctx.stroke();
+      break; }
+    default: circle(0,0,s*.6,main);
+  }
+  ctx.restore();
+}
+
+/* ---------- Vẽ khung video ---------- */
+function easeOutBack(p){ const c=1.70158; return 1+ (c+1)*Math.pow(p-1,3)+ c*Math.pow(p-1,2); }
+function easeOutBounce(p){
+  const n1=7.5625,d1=2.75;
+  if(p<1/d1) return n1*p*p;
+  if(p<2/d1) return n1*(p-=1.5/d1)*p+.75;
+  if(p<2.5/d1) return n1*(p-=2.25/d1)*p+.9375;
+  return n1*(p-=2.625/d1)*p+.984375;
+}
+function wrapText(text,maxW,font){
+  ctx.font=font; const words=text.split(/\s+/).filter(Boolean); const lines=[]; let line="";
+  for(const w of words){ const t=line?line+" "+w:w; if(ctx.measureText(t).width>maxW && line){lines.push(line);line=w;} else line=t; }
+  if(line) lines.push(line); return lines.slice(0,2);
+}
+function draw(progress){
+  const t=theme();
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,t.bg); g.addColorStop(1,t.bg2);
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // chấm trang trí
+  ctx.fillStyle="rgba(255,255,255,.35)";
+  for(let i=0;i<26;i++){ const x=(i*97)%W, y=(i*173)%H; ctx.beginPath(); ctx.arc(x,y,4+(i%3)*3,0,Math.PI*2); ctx.fill(); }
+  // tiêu đề
+  ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillStyle=t.ink;
+  const titleLines = wrapText(state.title||"Snack Studio",470,"800 44px -apple-system,'Segoe UI',Roboto,sans-serif");
+  titleLines.forEach((ln,i)=>{ ctx.font="800 44px -apple-system,'Segoe UI',Roboto,sans-serif"; ctx.fillText(ln,W/2,86+i*50); });
+  if(state.cap){ ctx.font="600 25px -apple-system,'Segoe UI',Roboto,sans-serif"; ctx.globalAlpha=.85;
+    ctx.fillText(state.cap,W/2,86+titleLines.length*50+6); ctx.globalAlpha=1; }
+  // khay / kệ
+  ctx.save();
+  ctx.shadowColor="rgba(60,20,40,.15)"; ctx.shadowBlur=24; ctx.shadowOffsetY=10;
+  ctx.fillStyle=t.tray; rr(38,238,W-76,640,34); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle=t.edge; ctx.lineWidth=5; rr(38,238,W-76,640,34); ctx.stroke();
+  if(state.layout==="shelf"){
+    ctx.strokeStyle=t.edge; ctx.lineWidth=9;
+    [455,625,795].forEach(y=>{ ctx.beginPath(); ctx.moveTo(58,y); ctx.lineTo(W-58,y); ctx.stroke(); });
+  }
+  if(state.layout==="box"){
+    ctx.strokeStyle=t.edge; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.moveTo(W/2,252); ctx.lineTo(W/2,864); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(52,558); ctx.lineTo(W-52,558); ctx.stroke();
+  }
+  if(state.layout==="grid"){
+    ctx.strokeStyle=t.edge; ctx.globalAlpha=.45; ctx.lineWidth=3;
+    [W/2-92,W/2+92].forEach(x=>{ctx.beginPath();ctx.moveTo(x,262);ctx.lineTo(x,854);ctx.stroke();});
+    [465,650].forEach(y=>{ctx.beginPath();ctx.moveTo(62,y);ctx.lineTo(W-62,y);ctx.stroke();});
+    ctx.globalAlpha=1;
+  }
+  // các món theo tiến trình animation
+  const n=state.items.length;
+  const stagger = n>1 ? Math.min(.07, .62/Math.max(1,n-1)) : 0;
+  state.items.forEach((it,i)=>{
+    let p = progress>=1 ? 1 : Math.min(1, Math.max(0,(progress - i*stagger)/.3));
+    if(p<=0) return;
+    const save={x:it.x,y:it.y,s:it.s,r:it.r};
+    if(state.anim==="pop"){ it.s = save.s * Math.max(.01,easeOutBack(p)); }
+    else if(state.anim==="drop"){ it.y = save.y - (1-easeOutBounce(p))*620; it.s=save.s*(0.6+0.4*p); }
+    else if(state.anim==="slide"){ const dir=i%2?1:-1; it.x = save.x + dir*(1-easeOutBack(p))*430; it.s=save.s*(0.6+0.4*p); }
+    else if(state.anim==="spin"){ it.r = save.r + (1-p)*-220; it.s=save.s*Math.max(.01,easeOutBack(p)); }
+    drawSnack(it);
+    Object.assign(it,save);
+    if(it.id===state.selectedId && progress>=1){
+      ctx.save(); ctx.strokeStyle="#ff5c8a"; ctx.lineWidth=4; ctx.setLineDash([10,8]);
+      ctx.beginPath(); ctx.arc(it.x,it.y,it.s*1.02,0,Math.PI*2); ctx.stroke(); ctx.restore();
+    }
+  });
+  if(n===0){
+    ctx.fillStyle=t.ink; ctx.globalAlpha=.65; ctx.font="600 27px -apple-system,'Segoe UI',Roboto,sans-serif";
+    ctx.fillText("Khay đang trống 🍽",W/2,540);
+    ctx.font="500 22px -apple-system,'Segoe UI',Roboto,sans-serif";
+    ctx.fillText("Bấm thêm đồ ăn vặt ở mục 2 nhé",W/2,582); ctx.globalAlpha=1;
+  }
+  // watermark + chân trang
+  ctx.fillStyle=t.ink; ctx.globalAlpha=.8;
+  ctx.font="700 24px -apple-system,'Segoe UI',Roboto,sans-serif";
+  ctx.fillText(state.chan || "🍬 Snack Studio", W/2, 918);
+  ctx.globalAlpha=1;
+}
+
+/* ---------- Âm thanh pop ---------- */
+let audioCtx=null, audioDest=null;
+function ensureAudio(){
+  if(!audioCtx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
+    audioCtx=new AC(); }
+  if(audioCtx.state==="suspended") audioCtx.resume();
+  return audioCtx;
+}
+function popSound(i){
+  if(!state.sound) return;
+  const ac=ensureAudio(); if(!ac) return;
+  const t0=ac.currentTime;
+  const osc=ac.createOscillator(), gain=ac.createGain();
+  osc.type="sine";
+  osc.frequency.setValueAtTime(520+ (i%6)*70, t0);
+  osc.frequency.exponentialRampToValueAtTime(180, t0+.13);
+  gain.gain.setValueAtTime(.0001,t0);
+  gain.gain.exponentialRampToValueAtTime(.32,t0+.02);
+  gain.gain.exponentialRampToValueAtTime(.0001,t0+.16);
+  osc.connect(gain); gain.connect(ac.destination);
+  if(audioDest) gain.connect(audioDest);
+  osc.start(t0); osc.stop(t0+.18);
+}
+
+/* ---------- Chạy animation / ghi video ---------- */
+let playing=false;
+function playAnim(onDone){
+  if(playing) return;
+  playing=true;
+  const durMs=state.dur*1000, start=performance.now();
+  const n=state.items.length;
+  const stagger = n>1 ? Math.min(.07,.62/Math.max(1,n-1)) : 0;
+  const popped=new Set();
+  function frame(now){
+    const p=Math.min(1,(now-start)/durMs);
+    // phần xếp món chiếm 78% đầu, còn lại giữ khung cuối cho người xem ngắm
+    const ap=Math.min(1,p/.78);
+    state.items.forEach((it,i)=>{ if(ap>=i*stagger && !popped.has(i)){ popped.add(i); popSound(i); } });
+    draw(ap);
+    if(p<1) requestAnimationFrame(frame);
+    else { playing=false; draw(1); if(onDone) onDone(); }
+  }
+  requestAnimationFrame(frame);
+}
+$("btnPlay").addEventListener("click",()=>{
+  if(!state.items.length){ setStatus("Khay đang trống — thêm vài món trước nhé!"); return; }
+  setStatus("Đang xem thử…"); playAnim(()=>setStatus("Xem thử xong. Ưng rồi thì bấm Xuất video 🎬"));
+});
+$("btnRec").addEventListener("click",()=>{
+  if(!state.items.length){ setStatus("Khay đang trống — thêm vài món trước nhé!"); return; }
+  if(playing) return;
+  if(!cv.captureStream || typeof MediaRecorder==="undefined"){
+    setStatus("Trình duyệt này chưa hỗ trợ xuất video. Hãy thử Chrome trên máy tính, hoặc xuất ảnh bìa PNG."); return;
+  }
+  const stream=cv.captureStream(30);
+  if(state.sound){
+    const ac=ensureAudio();
+    if(ac && ac.createMediaStreamDestination){
+      audioDest=ac.createMediaStreamDestination();
+      audioDest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));
+    }
+  }
+  const mimes=["video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  const mime=mimes.find(m=>{ try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;} })||"";
+  let rec; try{ rec=new MediaRecorder(stream, mime?{mimeType:mime,videoBitsPerSecond:6000000}:undefined); }
+  catch(e){ setStatus("Không khởi tạo được bộ ghi video trên trình duyệt này."); audioDest=null; return; }
+  const chunks=[]; rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
+  rec.onstop=()=>{
+    audioDest=null;
+    const type=rec.mimeType||mime||"video/webm";
+    const blob=new Blob(chunks,{type});
+    const url=URL.createObjectURL(blob);
+    const ext=type.includes("mp4")?"mp4":"webm";
+    $("recVideo").src=url;
+    const dl=$("recDl"); dl.href=url; dl.download="snack-video."+ext;
+    dl.textContent="⬇ Tải video về máy (."+ext+")";
+    $("recOut").style.display="block";
+    $("btnRec").disabled=false;
+    setStatus("Xuất video xong! Xem lại bên dưới rồi tải về đăng nhé 🎉");
+    $("recOut").scrollIntoView({behavior:"smooth",block:"nearest"});
+  };
+  $("btnRec").disabled=true;
+  setStatus("Đang ghi video "+state.dur+" giây… đừng chuyển tab nhé.");
+  draw(0); rec.start(200);
+  playAnim(()=>setTimeout(()=>{ if(rec.state!=="inactive") rec.stop(); },250));
+});
+$("btnPng").addEventListener("click",()=>{
+  const sel=state.selectedId; state.selectedId=null; draw(1); state.selectedId=sel;
+  cv.toBlob(b=>{
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(b); a.download="snack-cover.png"; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    setStatus("Đã xuất ảnh bìa PNG 🖼"); draw(1);
+  },"image/png");
+});
+
+/* ---------- Kéo thả ---------- */
+let drag=null;
+function canvasPos(e){
+  const r=cv.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height};
+}
+cv.addEventListener("pointerdown",e=>{
+  const p=canvasPos(e);
+  for(let i=state.items.length-1;i>=0;i--){
+    const it=state.items[i];
+    if(Math.hypot(p.x-it.x,p.y-it.y) <= it.s*1.05){
+      state.selectedId=it.id;
+      drag={id:it.id,dx:p.x-it.x,dy:p.y-it.y};
+      cv.setPointerCapture(e.pointerId);
+      syncSel(); draw(1); return;
+    }
+  }
+  state.selectedId=null; syncSel(); draw(1);
+});
+cv.addEventListener("pointermove",e=>{
+  if(!drag) return;
+  const p=canvasPos(e);
+  const it=state.items.find(x=>x.id===drag.id); if(!it) return;
+  it.x=Math.min(W-30,Math.max(30,p.x-drag.dx));
+  it.y=Math.min(H-50,Math.max(170,p.y-drag.dy));
+  draw(1);
+});
+["pointerup","pointercancel"].forEach(ev=>cv.addEventListener(ev,()=>{ if(drag){drag=null;save();} }));
+
+/* ---------- Điều khiển ---------- */
+function selected(){ return state.items.find(x=>x.id===state.selectedId)||null; }
+function syncSel(){
+  const it=selected();
+  if(it){
+    const nm = it.type==="image" ? "Ảnh sticker của bạn" : (SNACKS.find(s=>s.type===it.type)||{}).name;
+    $("selInfo").textContent="Đang chọn: "+nm+". Kéo trên khung để di chuyển.";
+    $("sizeR").value=it.s; $("rotR").value=it.r;
+  } else $("selInfo").textContent="Chưa chọn món nào — chạm vào một món trên khung video.";
+}
+$("sizeR").addEventListener("input",e=>{ const it=selected(); if(it){it.s=+e.target.value;draw(1);} });
+$("sizeR").addEventListener("change",save);
+$("rotR").addEventListener("input",e=>{ const it=selected(); if(it){it.r=+e.target.value;draw(1);} });
+$("rotR").addEventListener("change",save);
+$("btnColor").addEventListener("click",()=>{ const it=selected(); if(it){it.c=(it.c+1)%PALETTES.length;draw(1);save();} else setStatus("Chọn một món trước đã nhé."); });
+$("btnDup").addEventListener("click",()=>{
+  const it=selected(); if(!it){setStatus("Chọn một món trước đã nhé.");return;}
+  const cp=Object.assign({},it,{id:uid++,x:Math.min(W-60,it.x+36),y:Math.min(H-90,it.y+36)});
+  if(it.type==="image" && it.src){ cp.src=it.src; loadImg(cp); }
+  state.items.push(cp); state.selectedId=cp.id; syncSel(); draw(1); save();
+});
+$("btnDel").addEventListener("click",()=>{
+  const it=selected(); if(!it){setStatus("Chọn một món trước đã nhé.");return;}
+  state.items=state.items.filter(x=>x.id!==it.id); state.selectedId=null; syncSel(); draw(1); save();
+});
+$("btnShuffle").addEventListener("click",()=>{
+  state.items.sort(()=>Math.random()-.5); autoArrange(); draw(1); save();
+  setStatus("Đã xếp lại ngẫu nhiên 🔀");
+});
+$("btnClear").addEventListener("click",()=>{
+  state.items=[]; state.selectedId=null; syncSel(); draw(1); save(); setStatus("Đã dọn sạch khay.");
+});
+$("btnReset").addEventListener("click",()=>{ applyPreset(PRESETS[0]); });
+
+/* nút món ăn */
+SNACKS.forEach(sn=>{
+  const b=document.createElement("button");
+  b.innerHTML='<span class="emo">'+sn.emo+'</span>'+sn.name;
+  b.addEventListener("click",()=>{
+    const it=makeItem(sn.type, W/2+(Math.random()*160-80), 555+(Math.random()*160-80), state.layout==="box"?84:58);
+    state.items.push(it); state.selectedId=it.id;
+    if(state.items.length<=16) autoArrange();
+    syncSel(); draw(1); save();
+    popSound(state.items.length);
+  });
+  $("snackBtns").appendChild(b);
+});
+/* mẫu dựng sẵn */
+PRESETS.forEach(p=>{
+  const b=document.createElement("button");
+  b.innerHTML='<span class="emo">'+p.emo+'</span>'+p.name;
+  b.addEventListener("click",()=>applyPreset(p));
+  $("presets").appendChild(b);
+});
+/* bố cục */
+LAYOUTS.forEach(l=>{
+  const b=document.createElement("button");
+  b.dataset.layout=l.id;
+  b.innerHTML='<span class="emo">'+l.emo+'</span>'+l.name;
+  b.addEventListener("click",()=>{
+    state.layout=l.id; autoArrange(); markLayout(); draw(1); save();
+  });
+  $("layoutBtns").appendChild(b);
+});
+function markLayout(){
+  document.querySelectorAll("#layoutBtns button").forEach(b=>b.classList.toggle("on",b.dataset.layout===state.layout));
+  document.querySelectorAll("#themeSw button").forEach(b=>b.classList.toggle("on",b.dataset.theme===state.theme));
+}
+/* nền */
+THEMES.forEach(t=>{
+  const b=document.createElement("button");
+  b.className="sw"; b.title=t.name; b.dataset.theme=t.id;
+  b.style.background="linear-gradient(135deg,"+t.bg+","+t.bg2+")";
+  b.addEventListener("click",()=>{ state.theme=t.id; markLayout(); draw(1); save(); });
+  $("themeSw").appendChild(b);
+});
+/* chữ + hiệu ứng */
+[["titleIn","title"],["capIn","cap"],["chanIn","chan"]].forEach(([id,key])=>{
+  $(id).addEventListener("input",e=>{ state[key]=e.target.value; draw(1); });
+  $(id).addEventListener("change",save);
+});
+$("animSel").addEventListener("change",e=>{ state.anim=e.target.value; save(); });
+$("durSel").addEventListener("change",e=>{ state.dur=+e.target.value; save(); });
+$("soundCk").addEventListener("change",e=>{ state.sound=e.target.checked; save(); });
+
+function loadImg(it){
+  const img=new Image();
+  img.onload=()=>draw(1);
+  img.src=it.src; imgCache[it.id]=img;
+}
+$("upload").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const it=makeItem("image",W/2,555,70); it.src=reader.result;
+    loadImg(it); state.items.push(it); state.selectedId=it.id;
+    syncSel(); draw(1); save();
+    setStatus("Đã thêm ảnh của bạn làm sticker 📷");
+  };
+  reader.readAsDataURL(f);
+  e.target.value="";
+});
+
+/* ---------- Ý tưởng video ---------- */
+const IDEAS=[
+  ["Xếp khay kẹo theo màu cầu vồng","xếp từng viên kẹo theo thứ tự đỏ → cam → vàng → lục → lam"],
+  ["Restock hộp snack cho cả tuần","đổ đầy từng ngăn hộp trong suốt, ngăn nào cũng một loại"],
+  ["Khay đồ ăn vặt xem phim tối nay","bắp rang ở giữa, nước ngọt và snack bao quanh"],
+  ["Thử thách xếp đầy khay trong 10 giây","đếm ngược trên màn hình, món cuối cùng vừa khít khay"],
+  ["Hộp bánh tặng người thương","xếp bánh thành hình trái tim, thêm thiệp nhỏ ở giữa"],
+  ["Kệ snack mini trong phòng ngủ","xếp 3 tầng: nước uống, bánh, kẹo — gọn như cửa hàng"],
+  ["Đồ ăn vặt tuổi thơ","toàn món ngày xưa: kẹo mút, bánh quy, sữa hộp"],
+  ["Khay pastel chữa lành","chỉ dùng màu hồng — trắng — kem, nhạc nhẹ, không nói"],
+  ["So sánh khay 50k và khay 200k","hai khay đặt cạnh nhau, xếp lần lượt từng khay"],
+  ["Xếp đồ ăn vặt theo bảng chữ cái","mỗi món một chữ cái đầu, đố người xem đoán món tiếp theo"],
+  ["Hộp bento snack cho giờ ra chơi","chia ngăn rõ ràng, mỗi ngăn một màu"],
+  ["Đêm ASMR không tiếng nói","chỉ tiếng gói bánh, tiếng pop và tiếng xếp khay"],
+];
+let lastIdea="";
+$("btnIdea").addEventListener("click",()=>{
+  const [hook,how]=IDEAS[Math.floor(Math.random()*IDEAS.length)];
+  lastIdea="🎬 "+hook+"\nCách làm: "+how+". Quay dọc 9:16, góc từ trên xuống, mỗi món vào khay cách nhau khoảng 0,4 giây.\n\nCaption: "+hook+" 🍬 Xem tới cuối cho đã mắt nha!\n#doanvat #sapxep #restock #asmr #snack #xuhuong";
+  $("ideaOut").textContent=lastIdea;
+});
+$("btnCopyIdea").addEventListener("click",async()=>{
+  if(!lastIdea){ setStatus("Lấy một ý tưởng trước đã nhé."); return; }
+  try{ await navigator.clipboard.writeText(lastIdea); setStatus("Đã sao chép caption 📋"); }
+  catch(e){ setStatus("Không sao chép tự động được — bạn bôi đen đoạn ý tưởng rồi sao chép tay nhé."); }
+});
+
+/* ---------- Lưu / khôi phục ---------- */
+function save(){
+  try{
+    const data=Object.assign({},state,{selectedId:null,
+      items:state.items.map(it=>{ const c=Object.assign({},it); if(c.src && c.src.length>400000) delete c.src; return c; })});
+    localStorage.setItem("snack-studio-v1",JSON.stringify(data));
+  }catch(e){}
+}
+function syncControls(){
+  $("titleIn").value=state.title; $("capIn").value=state.cap; $("chanIn").value=state.chan;
+  $("animSel").value=state.anim; $("durSel").value=String(state.dur); $("soundCk").checked=state.sound;
+  markLayout(); syncSel();
+}
+(function init(){
+  let restored=false;
+  try{
+    const raw=localStorage.getItem("snack-studio-v1");
+    if(raw){
+      const d=JSON.parse(raw);
+      Object.assign(state,d); state.selectedId=null;
+      state.items=(d.items||[]).filter(it=>it.type!=="image"||it.src);
+      uid=state.items.reduce((m,it)=>Math.max(m,it.id),0)+1;
+      state.items.forEach(it=>{ if(it.type==="image") loadImg(it); });
+      restored=state.items.length>0;
+    }
+  }catch(e){}
+  if(!restored){
+    const p=PRESETS[0];
+    state.layout=p.layout; state.theme=p.theme; state.title=p.title; state.cap=p.cap;
+    state.items=p.items.map(t=>makeItem(t,0,0,58)); autoArrange();
+  }
+  syncControls(); draw(1);
+})();
+</script>
+</body>
+</html>
