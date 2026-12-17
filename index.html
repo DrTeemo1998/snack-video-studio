@@ -275,10 +275,8 @@ function slotsFor(layout, n){
     const rows = Math.max(1, Math.ceil(n/cols));
     for(let i=0;i<n;i++){
       const col=i%cols, row=Math.floor(i/cols);
-      pts.push({x:110+col*((W-220)/Math.max(1,cols-1||1))*(cols>1?1:0)+(cols===1?cx-110:0),
-                y:top+ (rows===1?(bottom-top)/2: row*((bottom-top)/(rows-1)))});
+      pts.push({x:38+(col+0.5)*(464/cols), y:238+(row+0.5)*(640/rows)});
     }
-    if(cols===2) pts.forEach(p=>{ p.x = p.x< cx ? 165 : 375; });
   } else if(layout==="shelf"){
     const cols=4, rows=Math.max(1,Math.ceil(n/cols));
     for(let i=0;i<n;i++){
